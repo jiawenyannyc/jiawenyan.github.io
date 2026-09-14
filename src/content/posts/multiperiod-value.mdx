@@ -19,6 +19,18 @@ dataSources:
   - "yfinance — 200 liquid S&P 500 names, 2011–2024 daily, 5-signal composite (illustration only)"
 repo: "https://github.com/jiawenyannyc/portfolio-construction/tree/main/studies/multiperiod_value"
 notebook: "https://github.com/jiawenyannyc/portfolio-construction/blob/main/studies/multiperiod_value/notebooks/analysis.ipynb"
+heroImage: "../../assets/research/multiperiod-value/policy_comparison.png"
+keyNumbers:
+  - value: "92%"
+    label: "of the DP optimum captured by a cost-aware single-period policy"
+  - value: "98%"
+    label: "captured with two steps of look-ahead"
+  - value: "8%"
+    label: "certainty-equivalent gain from full DP at a realistic calibration"
+takeaways:
+  - "The 4× gain is cost-blind → cost-aware, not myopic → multi-period."
+  - "Two steps of look-ahead capture 98% of the dynamic-programming optimum."
+  - "A backtest cannot resolve an 8% gap: a single five-year path's Sharpe has a standard deviation of 0.43."
 ---
 
 Every practitioner treatment of portfolio construction eventually gets to the

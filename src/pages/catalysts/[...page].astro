@@ -31,7 +31,7 @@ const t = useTranslations(locale);
   <Breadcrumb />
 
   <Main pageTitle={t.pages.catalystsTitle} pageDesc={t.pages.catalystsDesc}>
-    <ul>
+    <ul class="border-border border-b">
       {page.data.map(data => <CatalystCard {...data} />)}
     </ul>
   </Main>

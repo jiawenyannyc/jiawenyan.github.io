@@ -31,6 +31,20 @@ export interface UIStrings {
     featured: string;
     recentPosts: string;
     allPosts: string;
+    startHere: string;
+    series: string;
+    catalystsBlurb: string;
+    allCatalysts: string;
+  };
+  article: {
+    contents: string;
+    takeaways: string;
+    inThisSeries: string;
+    reading: string;
+    coming: string;
+    minRead: string;
+    sources: string;
+    question: string;
   };
   footer: {
     copyright: string;

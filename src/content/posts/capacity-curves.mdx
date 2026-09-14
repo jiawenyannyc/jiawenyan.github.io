@@ -1,6 +1,6 @@
 ---
 title: "Strategy Capacity Curves"
-pubDatetime: 2026-07-08T00:00:00Z
+pubDatetime: 2026-07-08T12:00:00Z
 featured: true
 draft: false
 tags:
@@ -17,6 +17,18 @@ dataSources:
   - "yfinance — 200 liquid S&P 500 names, 2010–2024 daily"
 repo: "https://github.com/jiawenyannyc/portfolio-construction/tree/main/capacity_study"
 notebook: "https://github.com/jiawenyannyc/portfolio-construction/blob/main/capacity_study/notebooks/analysis.ipynb"
+heroImage: "../../assets/research/capacity-curves/net_curves.png"
+keyNumbers:
+  - value: "$135M"
+    label: "break-even GMV for slow momentum (gross Sharpe 0.12)"
+  - value: "~$0"
+    label: "capacity of the 1-week reversal book (gross Sharpe 0.52)"
+  - value: "8.6%/yr"
+    label: "spread drag alone on the reversal book, above its 4.4% gross alpha"
+takeaways:
+  - "Decay speed, not gross Sharpe, sets scalability: a slow mediocre signal is worth more AUM than a fast great one."
+  - "Spread drag is size-invariant, so fast books die before impact even matters."
+  - "Capacity for fast, small-trade books is impact-model-dependent — quote it as a range, not a point."
 ---
 
 **Goal.** Quantify how much capital each strategy can absorb before transaction

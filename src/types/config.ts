@@ -98,9 +98,18 @@ interface ShareLink {
   linkTitle?: string;
 }
 
+interface HomeConfig {
+  /**
+   * Post ids (file stems) for the "Start here" reading path on the home
+   * page, in reading order. Unknown ids are skipped. Omit to hide the box.
+   */
+  startHere?: string[];
+}
+
 interface AstroPaperConfig {
   site: SiteConfig;
   posts?: PostsConfig;
+  home?: HomeConfig;
   features?: FeaturesConfig;
   /** Social profile links shown in header/footer */
   socials?: SocialLink[];
@@ -126,6 +135,7 @@ type ResolvedSiteConfig = Required<
 export interface ResolvedAstroPaperConfig {
   site: ResolvedSiteConfig;
   posts: Required<PostsConfig>;
+  home: Required<HomeConfig>;
   features: Required<FeaturesConfig>;
   socials: SocialLink[];
   shareLinks: ShareLink[];

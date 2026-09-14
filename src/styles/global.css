@@ -11,6 +11,10 @@
     scrollbar-width: auto;
     scrollbar-color: var(--color-muted) transparent;
   }
+  body {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
   a,
   button {
     @apply outline-accent outline-offset-1 focus-visible:no-underline focus-visible:outline-2 focus-visible:outline-dashed;
@@ -21,16 +25,27 @@
   }
 }
 
+/* Page container: wide enough for the 12-column editorial grid. */
 @utility max-w-app {
-  @apply max-w-3xl;
+  @apply max-w-[80rem];
 }
 
 @utility app-layout {
-  @apply max-w-app mx-auto w-full px-4;
+  @apply max-w-app mx-auto w-full px-5 sm:px-8 lg:px-12;
+}
+
+/* Small-caps mono label used for section eyebrows, dates and meta. */
+@utility eyebrow {
+  @apply text-muted-foreground font-mono text-[11px] tracking-[0.14em] uppercase;
+}
+
+/* Bordered "figure frame" used around thumbnails and article images. */
+@utility fig-frame {
+  @apply bg-surface border-border border p-1.5;
 }
 
 @utility active-nav {
-  @apply underline decoration-wavy decoration-2 underline-offset-8;
+  @apply border-foreground border-b-[1.5px] pb-0.5 font-medium;
 }
 
 :target {

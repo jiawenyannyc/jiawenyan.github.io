@@ -1,27 +1,61 @@
 ---
 import { getCollection } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
-import IconRss from "@/assets/icons/IconRss.svg";
+import { Image } from "astro:assets";
 import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
+import IconRss from "@/assets/icons/IconRss.svg";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Socials from "@/components/Socials.astro";
 import Card from "@/components/Card.astro";
-import LinkButton from "@/components/LinkButton.astro";
+import Datetime from "@/components/Datetime.astro";
+import StatusPill from "@/components/StatusPill.astro";
 import { getSortedPosts } from "@/utils/getSortedPosts";
+import { getSortedCatalysts } from "@/utils/getSortedCatalysts";
+import { getPostUrl } from "@/utils/getPostPaths";
+import { getCatalystUrl } from "@/utils/getCatalystPaths";
+import { getReadingTime } from "@/utils/getReadingTime";
+import { toTransitionName } from "@/utils/toTransitionName";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
 
-const { socials } = config;
+const { socials, posts: postsConfig, home } = config;
 
 const locale = Astro.currentLocale ?? config.site.lang;
 const t = useTranslations(locale);
 
 const posts = await getCollection("posts");
 const sortedPosts = getSortedPosts(posts);
-const featuredPosts = sortedPosts.filter(({ data }) => data.featured);
+const featured = sortedPosts.find(({ data }) => data.featured) ?? sortedPosts[0];
+const listPosts = sortedPosts.slice(0, postsConfig.perIndex);
+
+const catalysts = getSortedCatalysts(await getCollection("catalysts"));
+const latestCatalyst = catalysts[0];
+
+// "Start here" reading path from config — unknown ids are skipped.
+const startHere = home.startHere
+  .map(id => sortedPosts.find(p => p.id === id))
+  .filter((p): p is NonNullable<typeof p> => Boolean(p));
+const startHereMinutes = startHere.reduce(
+  (sum, p) => sum + getReadingTime(p.body),
+  0
+);
+
+// Series: group posts by series name, count parts.
+const seriesMap = new Map<string, { count: number; of?: number }>();
+for (const p of sortedPosts) {
+  if (!p.data.series) continue;
+  const cur = seriesMap.get(p.data.series.name) ?? { count: 0 };
+  cur.count += 1;
+  cur.of = Math.max(cur.of ?? 0, p.data.series.of ?? 0) || undefined;
+  seriesMap.set(p.data.series.name, cur);
+}
+const series = [...seriesMap.entries()];
+
 const homePath = getRelativeLocaleUrl(locale, "");
+const postsPath = getRelativeLocaleUrl(locale, "posts");
+const catalystsPath = getRelativeLocaleUrl(locale, "catalysts");
 ---
 
 <Layout>
@@ -32,81 +66,220 @@ const homePath = getRelativeLocaleUrl(locale, "");
     data-home-path={homePath}
     class="app-layout"
   >
-    <section id="hero" class="border-border border-b pt-8 pb-6">
-      <h1 class="my-4 inline-block text-4xl font-bold sm:my-8 sm:text-5xl">
-        Quant research, published in full
-      </h1>
-      <a
-        target="_blank"
-        href={`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}rss.xml`}
-        class="inline-block"
-        aria-label="RSS Feed"
-        title="RSS Feed"
-      >
-        <IconRss
-          width={20}
-          height={20}
-          class="stroke-accent scale-125 stroke-3 rtl:-rotate-90"
-        />
-        <span class="sr-only">RSS Feed</span>
-      </a>
-
-      <p>
-        Research notes and experiments on systematic investing, portfolio
-        construction, factor models, simulation, and the occasional optimization
-        problem that behaves nicely. Written up in full — the figures, the code,
-        and the results that didn't work.
-      </p>
-
-      <p class="mt-2">
-        Start with the{" "}
-        <LinkButton
-          class="hover:text-accent underline decoration-dashed underline-offset-4"
-          href={getRelativeLocaleUrl(locale, "posts")}
+    <!-- Hero: statement + start-here | featured -->
+    <section
+      id="hero"
+      class="grid gap-10 pt-12 pb-12 lg:grid-cols-12 lg:gap-8 lg:pt-16"
+    >
+      <div class="flex min-w-0 flex-col gap-6 lg:col-span-6">
+        <div class="flex items-center gap-3">
+          <p class="eyebrow">
+            Systematic investing · portfolio construction · validation
+          </p>
+          <a
+            target="_blank"
+            href={`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}rss.xml`}
+            class="text-muted-foreground hover:text-accent"
+            aria-label="RSS Feed"
+            title="RSS Feed"
+          >
+            <IconRss class="size-4" />
+            <span class="sr-only">RSS Feed</span>
+          </a>
+        </div>
+        <h1
+          class="font-serif text-[40px] leading-[1.05] font-normal tracking-[-0.02em] text-balance sm:text-[52px] lg:text-[58px]"
         >
-          research
-        </LinkButton>{" "}
-        or read the{" "}
-        <LinkButton
-          class="hover:text-accent underline decoration-dashed underline-offset-4"
-          href={getRelativeLocaleUrl(locale, "about")}
-        >
-          about page
-        </LinkButton>.
-      </p>
-      {
-        socials.length > 0 && (
-          <div class="mt-4 flex max-sm:flex-col sm:items-center">
-            <div class="me-2 mb-1 whitespace-nowrap sm:mb-0">
-              {t.home.socialLinks}:
+          Quant research, published in full
+        </h1>
+        <p class="text-foreground/80 max-w-[34rem] text-[17px] leading-[1.6]">
+          Research notes and experiments on systematic investing, portfolio
+          construction, factor models, simulation, and the occasional
+          optimization problem that behaves nicely. Written up in full — the
+          figures, the code, and the results that didn't work.
+        </p>
+
+        {
+          startHere.length > 0 && (
+            <div class="bg-surface border-border mt-2 flex flex-col gap-3 border px-6 py-5">
+              <div class="flex items-baseline justify-between gap-4">
+                <span class="eyebrow text-accent">{t.home.startHere}</span>
+                <span class="eyebrow shrink-0">
+                  {startHere.length} posts · ~{startHereMinutes} {t.article.minRead}
+                </span>
+              </div>
+              <ol class="flex flex-col gap-2.5">
+                {startHere.map((p, i) => (
+                  <li>
+                    <a
+                      href={getPostUrl(p.id, p.filePath, locale)}
+                      class="hover:text-accent flex items-baseline gap-3.5 text-[15px]"
+                    >
+                      <span class="text-accent min-w-5 font-serif text-[20px] font-medium">
+                        {i + 1}
+                      </span>
+                      <span class="flex-1">{p.data.title}</span>
+                      <span class="eyebrow tracking-[0.06em] normal-case">
+                        ~{getReadingTime(p.body)} {t.article.minRead}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
             </div>
-            <Socials />
+          )
+        }
+      </div>
+
+      {
+        featured && (
+          <div class="flex min-w-0 flex-col gap-4 lg:col-span-5 lg:col-start-8">
+            <div class="flex items-center gap-2.5">
+              <span class="eyebrow">{t.home.featured}</span>
+              {featured.data.status && <StatusPill status={featured.data.status} />}
+            </div>
+            {featured.data.heroImage && (
+              <a
+                href={getPostUrl(featured.id, featured.filePath, locale)}
+                class="fig-frame p-2.5"
+                tabindex="-1"
+                aria-hidden="true"
+              >
+                <Image
+                  src={featured.data.heroImage}
+                  alt=""
+                  width={900}
+                  densities={[1, 2]}
+                  class="block w-full"
+                  loading="eager"
+                />
+              </a>
+            )}
+            <a
+              href={getPostUrl(featured.id, featured.filePath, locale)}
+              class="hover:text-accent"
+            >
+              <h2
+                transition:name={toTransitionName(featured.data.title)}
+                class="font-serif text-[26px] leading-[1.18] font-medium tracking-[-0.01em] sm:text-[28px]"
+              >
+                {featured.data.title}
+              </h2>
+            </a>
+            <p class="text-foreground/80 text-[15px] leading-[1.55]">
+              {featured.data.description}
+            </p>
+            <div class="flex items-center gap-3">
+              <Datetime
+                pubDatetime={featured.data.pubDatetime}
+                modDatetime={featured.data.modDatetime}
+                timezone={featured.data.timezone}
+              />
+              {featured.data.series && (
+                <span class="eyebrow tracking-[0.06em] normal-case">
+                  · Part {featured.data.series.part}
+                  {featured.data.series.of ? ` of ${featured.data.series.of}` : ""}
+                </span>
+              )}
+              <a
+                href={getPostUrl(featured.id, featured.filePath, locale)}
+                class="text-accent ms-auto inline-flex items-center gap-1.5 text-[14px] hover:underline"
+              >
+                Read <IconArrowRight class="size-4" />
+              </a>
+            </div>
           </div>
         )
       }
     </section>
 
-    {
-      featuredPosts.length > 0 && (
-        <section id="featured" class="pt-12 pb-6">
-          <h2 class="text-2xl font-semibold tracking-wide">
-            {t.home.featured}
+    <!-- Research list + sidebar -->
+    <section class="border-border grid gap-12 border-t py-12 lg:grid-cols-12 lg:gap-8">
+      <div class="min-w-0 lg:col-span-8">
+        <div class="mb-5 flex items-baseline justify-between">
+          <h2 class="font-serif text-[30px] font-medium tracking-[-0.01em]">
+            {t.home.recentPosts}
           </h2>
-          <ul>
-            {featuredPosts.map(data => (
-              <Card variant="h3" {...data} />
-            ))}
-          </ul>
-        </section>
-      )
-    }
+          <a href={postsPath} class="eyebrow hover:text-accent">
+            {t.home.allPosts} ({sortedPosts.length}) →
+          </a>
+        </div>
+        <ul class="border-border border-b">
+          {listPosts.map(post => <Card variant="h3" {...post} />)}
+        </ul>
+      </div>
 
-    <div class="my-8 text-center">
-      <LinkButton href={getRelativeLocaleUrl(locale, "posts")}>
-        {t.home.allPosts}
-        <IconArrowRight class="inline-block rtl:-rotate-180" />
-      </LinkButton>
-    </div>
+      <aside class="flex min-w-0 flex-col gap-10 lg:col-span-4">
+        <div class="flex flex-col gap-3.5">
+          <div class="flex items-baseline justify-between">
+            <h2 class="font-serif text-[22px] font-medium">{t.nav.catalysts}</h2>
+            <a href={catalystsPath} class="eyebrow hover:text-accent">
+              {t.home.allCatalysts} →
+            </a>
+          </div>
+          {
+            latestCatalyst && (
+              <div class="bg-surface border-border flex flex-col gap-2.5 border px-5 py-4">
+                <div class="flex items-center gap-2.5">
+                  {latestCatalyst.data.ticker && (
+                    <StatusPill status="catalyst" label={latestCatalyst.data.ticker} />
+                  )}
+                  {latestCatalyst.data.move && (
+                    <span class="font-serif text-[20px] leading-none font-medium text-emerald-700 dark:text-emerald-300">
+                      {latestCatalyst.data.move}
+                    </span>
+                  )}
+                  <Datetime
+                    class="ms-auto"
+                    pubDatetime={latestCatalyst.data.eventDate ?? latestCatalyst.data.pubDatetime}
+                  />
+                </div>
+                <a
+                  href={getCatalystUrl(latestCatalyst.id, latestCatalyst.filePath, locale)}
+                  class="hover:text-accent font-serif text-[19px] leading-[1.25] font-medium"
+                >
+                  {latestCatalyst.data.title}
+                </a>
+                <p class="text-foreground/80 text-[14px] leading-[1.5]">
+                  {latestCatalyst.data.description}
+                </p>
+              </div>
+            )
+          }
+          <p class="text-muted-foreground text-[13px] leading-[1.5]">
+            {t.home.catalystsBlurb}
+          </p>
+        </div>
+
+        {
+          series.length > 0 && (
+            <div class="flex flex-col gap-3">
+              <h2 class="font-serif text-[22px] font-medium">{t.home.series}</h2>
+              <ul class="border-border border-t">
+                {series.map(([name, { count, of }]) => (
+                  <li class="border-border flex items-baseline justify-between border-b py-3 text-[15px]">
+                    <span>{name}</span>
+                    <span class="eyebrow tracking-[0.06em] normal-case">
+                      {of ? `${count} of ${of}` : `${count} ${count === 1 ? "post" : "posts"}`}
+                      {of && count < of ? " · ongoing" : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        }
+
+        {
+          socials.length > 0 && (
+            <div class="flex flex-col gap-3">
+              <span class="eyebrow">{t.home.socialLinks}</span>
+              <Socials variant="text" />
+            </div>
+          )
+        }
+      </aside>
+    </section>
   </main>
   <Footer />
 </Layout>

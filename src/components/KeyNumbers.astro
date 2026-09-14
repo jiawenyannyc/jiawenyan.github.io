@@ -1,0 +1,45 @@
+---
+/**
+ * Strip of up to four headline numbers under an article title.
+ * Renders nothing when there are none.
+ */
+type Props = {
+  items?: { value: string; label: string }[];
+  class?: string;
+};
+
+const { items, class: className } = Astro.props;
+const cols: Record<number, string> = {
+  1: "sm:grid-cols-1",
+  2: "sm:grid-cols-2",
+  3: "sm:grid-cols-3",
+  4: "sm:grid-cols-4",
+};
+---
+
+{
+  items && items.length > 0 && (
+    <dl
+      class:list={[
+        "border-foreground border-border grid grid-cols-1 gap-y-4 border-t border-b py-4",
+        cols[items.length],
+        className,
+      ]}
+    >
+      {items.map(({ value, label }, i) => (
+        <div
+          class:list={[
+            "flex flex-col gap-1",
+            { "sm:border-border sm:border-s sm:ps-4": i > 0 },
+            { "sm:pe-4": i < items.length - 1 },
+          ]}
+        >
+          <dd class="text-accent font-serif text-[30px] leading-none font-medium tracking-[-0.01em]">
+            {value}
+          </dd>
+          <dt class="text-foreground/80 text-[13px] leading-snug">{label}</dt>
+        </div>
+      ))}
+    </dl>
+  )
+}

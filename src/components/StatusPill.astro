@@ -1,0 +1,58 @@
+---
+/**
+ * Small outlined pill for a post's research status (or "catalyst" for
+ * market notes). One place for the colour map so cards, article headers
+ * and the home page stay in sync.
+ */
+export type Status =
+  | "in-sample"
+  | "validated"
+  | "negative-result"
+  | "finding"
+  | "study"
+  | "infra"
+  | "catalyst";
+
+type Props = {
+  status: Status;
+  label?: string;
+  class?: string;
+};
+
+const { status, label, class: className } = Astro.props;
+
+const statusLabel: Record<Status, string> = {
+  "in-sample": "In-sample",
+  validated: "Validated",
+  "negative-result": "Negative result",
+  finding: "Finding",
+  study: "Study",
+  infra: "Infrastructure",
+  catalyst: "Catalyst",
+};
+
+const statusClass: Record<Status, string> = {
+  "in-sample":
+    "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300",
+  validated:
+    "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300",
+  "negative-result":
+    "border-rose-500/40 bg-rose-500/10 text-rose-800 dark:text-rose-300",
+  finding:
+    "border-violet-500/40 bg-violet-500/10 text-violet-800 dark:text-violet-300",
+  study:
+    "border-teal-600/40 bg-teal-600/10 text-teal-800 dark:text-teal-300",
+  infra: "border-sky-500/40 bg-sky-500/10 text-sky-800 dark:text-sky-300",
+  catalyst: "border-accent/40 bg-accent/10 text-accent",
+};
+---
+
+<span
+  class:list={[
+    "inline-flex items-center rounded-full border px-2 py-px font-mono text-[11px] font-medium tracking-[0.04em]",
+    statusClass[status],
+    className,
+  ]}
+>
+  {label ?? statusLabel[status]}
+</span>

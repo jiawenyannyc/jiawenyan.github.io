@@ -40,6 +40,24 @@ const posts = defineCollection({
       repo: z.string().optional(), // link to the project source
       notebook: z.string().optional(), // link to the analysis notebook
       dashboard: z.string().optional(), // link to the live dashboard page
+      // --- Editorial presentation (all optional) ---
+      /** Lead figure, shown as the card thumbnail and the featured image. */
+      heroImage: image().optional(),
+      /** Series membership, e.g. { name: "Backtest Overfitting", part: 1, of: 2 } */
+      series: z
+        .object({
+          name: z.string(),
+          part: z.number().int().positive(),
+          of: z.number().int().positive().optional(),
+        })
+        .optional(),
+      /** Up to four headline numbers shown under the title. */
+      keyNumbers: z
+        .array(z.object({ value: z.string(), label: z.string() }))
+        .max(4)
+        .optional(),
+      /** Two-to-four one-line takeaways for the article sidebar. */
+      takeaways: z.array(z.string()).max(4).optional(),
     }),
 });
 
@@ -61,9 +79,16 @@ const catalysts = defineCollection({
       timezone: z.string().optional(),
       // --- Catalyst metadata (all optional) ---
       ticker: z.string().optional(), // e.g. "MRNA"
+      /** The one-day move, as displayed, e.g. "+177%". */
+      move: z.string().optional(),
       eventDate: z.date().optional(), // date of the market event itself
       sources: z
         .array(z.object({ label: z.string(), url: z.string() }))
+        .optional(),
+      heroImage: image().optional(),
+      keyNumbers: z
+        .array(z.object({ value: z.string(), label: z.string() }))
+        .max(4)
         .optional(),
     }),
 });

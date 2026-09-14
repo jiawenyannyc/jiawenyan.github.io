@@ -62,13 +62,34 @@ export default defineConfig({
     plugins: [tailwindcss()],
   },
   fonts: [
+    // Display + long-form reading face.
     {
-      name: "Google Sans Code",
-      cssVariable: "--font-google-sans-code",
+      name: "Newsreader",
+      cssVariable: "--font-newsreader",
       provider: fontProviders.google(),
-      fallbacks: ["monospace"],
-      weights: [300, 400, 500, 600, 700],
+      fallbacks: ["Iowan Old Style", "Georgia", "serif"],
+      weights: [400, 500, 600],
       styles: ["normal", "italic"],
+      formats: ["woff", "ttf"],
+    },
+    // UI / navigation / card copy.
+    {
+      name: "IBM Plex Sans",
+      cssVariable: "--font-ibm-plex-sans",
+      provider: fontProviders.google(),
+      fallbacks: ["Helvetica Neue", "Arial", "sans-serif"],
+      weights: [400, 500, 600],
+      styles: ["normal", "italic"],
+      formats: ["woff", "ttf"],
+    },
+    // Eyebrows, dates, numbers, code.
+    {
+      name: "IBM Plex Mono",
+      cssVariable: "--font-ibm-plex-mono",
+      provider: fontProviders.google(),
+      fallbacks: ["SFMono-Regular", "Menlo", "monospace"],
+      weights: [400, 500],
+      styles: ["normal"],
       formats: ["woff", "ttf"],
     },
   ],

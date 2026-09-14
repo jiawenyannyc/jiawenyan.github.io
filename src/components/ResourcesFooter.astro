@@ -1,7 +1,7 @@
 ---
 /**
- * "Resources" footer for a research post: links out to the source repo,
- * the reproducible analysis notebook, and the live dashboard page.
+ * "Resources" block for a research post's sidebar: links out to the source
+ * repo, the reproducible analysis notebook, and the live dashboard page.
  * Renders nothing if none are provided.
  */
 type Props = {
@@ -21,22 +21,22 @@ const links = [
 
 {
   links.length > 0 && (
-    <section class="not-prose mt-10">
-      <h2 class="text-lg font-semibold">Resources</h2>
-      <ul class="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+    <div class="flex flex-col gap-2.5">
+      <span class="eyebrow">Resources</span>
+      <ul class="flex flex-col">
         {links.map(({ label, href }) => (
           <li>
             <a
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              class="text-accent decoration-dashed underline-offset-4 hover:underline"
+              class="border-border hover:text-accent block border-b py-2 text-[14px]"
             >
               {label} ↗
             </a>
           </li>
         ))}
       </ul>
-    </section>
+    </div>
   )
 }

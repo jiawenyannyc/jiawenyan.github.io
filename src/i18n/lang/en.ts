@@ -30,9 +30,24 @@ export default {
   },
   home: {
     socialLinks: "Find me",
-    featured: "Featured research",
-    recentPosts: "Latest research",
+    featured: "Featured",
+    recentPosts: "Research",
     allPosts: "All research",
+    startHere: "Start here — a 30-minute path",
+    series: "Series",
+    catalystsBlurb:
+      "Notes on market-moving news as it happens: the event, the reaction, and what the price now implies.",
+    allCatalysts: "All notes",
+  },
+  article: {
+    contents: "Contents",
+    takeaways: "Takeaways",
+    inThisSeries: "In this series",
+    reading: "reading",
+    coming: "coming",
+    minRead: "min",
+    sources: "Sources",
+    question: "The question",
   },
   footer: {
     copyright: "Copyright",

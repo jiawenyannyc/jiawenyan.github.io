@@ -48,11 +48,34 @@ dashboard: "https://.../capacity"                             # optional
 ---
 ```
 
+Editorial presentation fields (all optional, all degrade gracefully):
+
+```yaml
+heroImage: "../../assets/research/<slug>/net_curves.png"   # card thumbnail + featured image (relative to the .mdx)
+series:                                    # renders "Part 1 of 2" + the "In this series" rail
+  name: "Backtest Overfitting"
+  part: 1
+  of: 2                                    # optional; missing parts show as "coming"
+keyNumbers:                                # up to 4, shown as a strip under the title
+  - value: "$135M"
+    label: "break-even GMV for slow momentum"
+takeaways:                                 # 2–4 one-liners for the sidebar box
+  - "Decay speed, not gross Sharpe, sets scalability."
+```
+
+Use a time of `T12:00:00Z` in `pubDatetime` — midnight UTC renders as the
+previous day in the site's New York timezone.
+
 `title`, `pubDatetime`, `description` are required; everything else is optional and
-degrades gracefully (a plain blog post can omit all the research fields). The
-research fields render as the status badge + metadata block (top of post) and the
-Resources footer (bottom) — see `src/components/ResearchMeta.astro` and
-`ResourcesFooter.astro`.
+degrades gracefully (a plain blog post can omit all the research fields). `status`
+renders as the pill next to the title; `headline` is the italic deck under it;
+`question`, `dataSources`, `repo`/`notebook`/`dashboard` land in the right rail.
+The "Start here" reading path on the home page is the `home.startHere` list of
+post ids in `astro-paper.config.ts`.
+
+Market-catalyst notes live in `src/content/catalysts/` with their own schema
+(`ticker`, `move` e.g. `"+177%"`, `eventDate`, `sources: [{label, url}]`,
+`keyNumbers`) and publish under `/catalysts/`.
 
 ### Status values
 

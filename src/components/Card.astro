@@ -1,75 +1,84 @@
 ---
 import type { CollectionEntry } from "astro:content";
+import { Image } from "astro:assets";
 import { getPostUrl } from "@/utils/getPostPaths";
+import { getReadingTime } from "@/utils/getReadingTime";
 import { toTransitionName } from "@/utils/toTransitionName";
+import { useTranslations } from "@/i18n";
 import Datetime from "./Datetime.astro";
+import StatusPill from "./StatusPill.astro";
 
+/**
+ * Editorial list row: date + status on the left, title/deck/tags in the
+ * middle, lead figure on the right. Collapses to a stacked card on mobile.
+ */
 type Props = {
   variant?: "h2" | "h3";
 } & CollectionEntry<"posts">;
 
-const { variant: Heading = "h2", id, data, filePath } = Astro.props;
+const { variant: Heading = "h2", id, data, filePath, body } = Astro.props;
 
-const { title, description, status, headline, ...props } = data;
+const {
+  title,
+  description,
+  status,
+  tags,
+  heroImage,
+  series,
+  pubDatetime,
+  modDatetime,
+  timezone,
+} = data;
 
-const statusClass: Record<string, string> = {
-  "in-sample":
-    "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
-  validated:
-    "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
-  "negative-result":
-    "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30",
-  finding:
-    "bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/30",
-  infra: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30",
-  study:
-    "bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30",
-};
-
-const statusLabel: Record<string, string> = {
-  "in-sample": "In-sample",
-  validated: "Validated",
-  "negative-result": "Negative result",
-  finding: "Finding",
-  infra: "Infrastructure",
-  study: "Study",
-};
+const t = useTranslations(Astro.currentLocale);
+const minutes = getReadingTime(body);
+const href = getPostUrl(id, filePath, Astro.currentLocale);
+const metaBits = [...tags.slice(0, 3), `~${minutes} ${t.article.minRead}`];
 ---
 
-<li class="my-6">
-  <a
-    href={getPostUrl(id, filePath, Astro.currentLocale)}
-    class:list={[
-      "text-accent inline-block text-lg font-medium",
-      "decoration-dashed underline-offset-4 hover:underline",
-      "focus-visible:no-underline focus-visible:underline-offset-0",
-    ]}
-  >
-    <Heading transition:name={toTransitionName(title)}>
-      {title}
-    </Heading>
-  </a>
-  <div class="flex flex-wrap items-center gap-2">
-    <Datetime {...props} />
+<li
+  class="border-border grid gap-4 border-t py-6 md:grid-cols-[112px_minmax(0,1fr)_200px] md:gap-6"
+>
+  <div class="flex items-center gap-3 md:flex-col md:items-start md:gap-2">
+    <Datetime {pubDatetime} {modDatetime} {timezone} />
+    {status && <StatusPill {status} />}
+  </div>
+
+  <div class="flex min-w-0 flex-col gap-2.5">
     {
-      status && (
-        <span
-          class:list={[
-            "inline-block rounded-full border px-2 py-0.5 text-xs font-semibold",
-            statusClass[status],
-          ]}
-        >
-          {statusLabel[status]}
+      series && (
+        <span class="eyebrow">
+          {series.name} · Part {series.part}
+          {series.of ? ` of ${series.of}` : ""}
         </span>
       )
     }
+    <a
+      href={href}
+      class="hover:text-accent focus-visible:text-accent inline-block"
+    >
+      <Heading
+        transition:name={toTransitionName(title)}
+        class="font-serif text-[22px] leading-[1.2] font-medium tracking-[-0.01em] sm:text-[24px]"
+      >
+        {title}
+      </Heading>
+    </a>
+    <p class="text-foreground/80 text-[15px] leading-[1.55]">{description}</p>
+    <p class="eyebrow tracking-[0.06em] normal-case">{metaBits.join(" · ")}</p>
   </div>
-  <p>{description}</p>
+
   {
-    headline && (
-      <p class="border-accent text-muted-foreground mt-1 border-s-2 ps-3 text-sm italic">
-        {headline}
-      </p>
+    heroImage && (
+      <a href={href} class="fig-frame self-start" tabindex="-1" aria-hidden="true">
+        <Image
+          src={heroImage}
+          alt=""
+          width={400}
+          densities={[1, 2]}
+          class="block w-full"
+        />
+      </a>
     )
   }
 </li>

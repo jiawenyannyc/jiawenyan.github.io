@@ -1,40 +1,76 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import { getCatalystUrl } from "@/utils/getCatalystPaths";
+import { getReadingTime } from "@/utils/getReadingTime";
 import { toTransitionName } from "@/utils/toTransitionName";
+import { useTranslations } from "@/i18n";
 import Datetime from "./Datetime.astro";
+import StatusPill from "./StatusPill.astro";
 
+/**
+ * List row for a market-catalyst note: date + ticker on the left, the
+ * headline move as the "number", title and deck in the middle.
+ */
 type Props = {
   variant?: "h2" | "h3";
 } & CollectionEntry<"catalysts">;
 
-const { variant: Heading = "h2", id, data, filePath } = Astro.props;
+const { variant: Heading = "h2", id, data, filePath, body } = Astro.props;
 
-const { title, description, ticker, ...props } = data;
+const {
+  title,
+  description,
+  ticker,
+  move,
+  eventDate,
+  pubDatetime,
+  modDatetime,
+  timezone,
+} = data;
+
+const t = useTranslations(Astro.currentLocale);
+const minutes = getReadingTime(body);
+const href = getCatalystUrl(id, filePath, Astro.currentLocale);
 ---
 
-<li class="my-6">
-  <a
-    href={getCatalystUrl(id, filePath, Astro.currentLocale)}
-    class:list={[
-      "text-accent inline-block text-lg font-medium",
-      "decoration-dashed underline-offset-4 hover:underline",
-      "focus-visible:no-underline focus-visible:underline-offset-0",
-    ]}
-  >
-    <Heading transition:name={toTransitionName(title)}>
-      {title}
-    </Heading>
-  </a>
-  <div class="flex flex-wrap items-center gap-2">
-    <Datetime {...props} />
-    {
-      ticker && (
-        <span class="border-accent/30 bg-accent/10 text-accent inline-block rounded-full border px-2 py-0.5 text-xs font-semibold">
-          {ticker}
-        </span>
-      )
-    }
+<li
+  class="border-border grid gap-4 border-t py-6 md:grid-cols-[112px_minmax(0,1fr)_200px] md:gap-6"
+>
+  <div class="flex items-center gap-3 md:flex-col md:items-start md:gap-2">
+    <Datetime
+      pubDatetime={eventDate ?? pubDatetime}
+      {modDatetime}
+      {timezone}
+    />
+    {ticker && <StatusPill status="catalyst" label={ticker} />}
   </div>
-  <p>{description}</p>
+
+  <div class="flex min-w-0 flex-col gap-2.5">
+    <a
+      href={href}
+      class="hover:text-accent focus-visible:text-accent inline-block"
+    >
+      <Heading
+        transition:name={toTransitionName(title)}
+        class="font-serif text-[22px] leading-[1.2] font-medium tracking-[-0.01em] sm:text-[24px]"
+      >
+        {title}
+      </Heading>
+    </a>
+    <p class="text-foreground/80 text-[15px] leading-[1.55]">{description}</p>
+    <p class="eyebrow tracking-[0.06em] normal-case">
+      ~{minutes} {t.article.minRead}
+    </p>
+  </div>
+
+  {
+    move && (
+      <div class="hidden flex-col gap-1 md:flex">
+        <span class="font-serif text-[34px] leading-none font-medium text-emerald-700 dark:text-emerald-300">
+          {move}
+        </span>
+        <span class="eyebrow">one-day move</span>
+      </div>
+    )
+  }
 </li>

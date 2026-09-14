@@ -22,6 +22,14 @@ export default defineAstroPaperConfig({
     perIndex: 6,
     scheduledPostMargin: 15 * 60 * 1000,
   },
+  home: {
+    // "Start here" reading path, in order. Post ids = file stems.
+    startHere: [
+      "capacity-curves",
+      "backtest-overfitting-part-1",
+      "multiperiod-value",
+    ],
+  },
   features: {
     lightAndDarkMode: true,
     dynamicOgImage: true,

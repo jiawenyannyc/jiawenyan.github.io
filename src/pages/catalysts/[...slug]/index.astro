@@ -4,13 +4,17 @@ import PostLayout from "@/layouts/PostLayout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Datetime from "@/components/Datetime.astro";
-import SourcesFooter from "@/components/SourcesFooter.astro";
+import StatusPill from "@/components/StatusPill.astro";
+import KeyNumbers from "@/components/KeyNumbers.astro";
+import Toc from "@/components/Toc.astro";
 import { getCatalystSlug } from "@/utils/getCatalystPaths";
 import { getSortedCatalysts } from "@/utils/getSortedCatalysts";
+import { getReadingTime } from "@/utils/getReadingTime";
 import { toTransitionName } from "@/utils/toTransitionName";
 import BackButton from "@/components/BackButton.astro";
 import BackToTopButton from "@/components/BackToTopButton.astro";
 import ShareLinks from "@/components/ShareLinks.astro";
+import { useTranslations } from "@/i18n";
 import config from "@/config";
 
 export async function getStaticPaths() {
@@ -24,6 +28,7 @@ export async function getStaticPaths() {
 }
 
 const { catalyst } = Astro.props;
+const t = useTranslations(Astro.currentLocale);
 
 const {
   title,
@@ -34,10 +39,14 @@ const {
   modDatetime,
   timezone,
   ticker,
+  move,
+  eventDate,
   sources,
+  keyNumbers,
 } = catalyst.data;
 
-const { Content } = await render(catalyst);
+const { Content, headings } = await render(catalyst);
+const minutes = getReadingTime(catalyst.body);
 
 let ogImageUrl: string | undefined;
 
@@ -66,45 +75,110 @@ const ogImage = ogImageUrl
 
   <main
     id="main-content"
-    class:list={["app-layout", { "mt-8": !config.features.showBackButton }]}
+    class:list={[
+      "app-layout grid gap-10 pb-12 lg:grid-cols-12 lg:gap-8",
+      config.features.showBackButton ? "pt-4" : "pt-10",
+    ]}
     data-pagefind-body
   >
-    <h1
-      style={{ viewTransitionName: toTransitionName(title) }}
-      class="text-accent inline-block text-2xl font-bold sm:text-3xl"
+    <!-- Left rail: contents -->
+    <aside
+      class="order-2 hidden min-w-0 self-start lg:sticky lg:top-6 lg:order-1 lg:col-span-2 lg:block"
+      data-pagefind-ignore
     >
-      {title}
-    </h1>
+      <Toc {headings} />
+    </aside>
 
-    <div class="my-2 flex flex-wrap items-center gap-2">
-      <Datetime {pubDatetime} {modDatetime} {timezone} size="lg" />
-      {
-        ticker && (
-          <span class="border-accent/30 bg-accent/10 text-accent inline-block rounded-full border px-2 py-0.5 text-xs font-semibold">
-            {ticker}
-          </span>
-        )
-      }
+    <!-- Body -->
+    <div class="order-1 flex min-w-0 flex-col gap-5 lg:order-2 lg:col-span-7">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <StatusPill status="catalyst" />
+        {ticker && <span class="eyebrow">{ticker}</span>}
+        {
+          move && (
+            <span class="font-serif text-[20px] leading-none font-medium text-emerald-700 dark:text-emerald-300">
+              {move}
+            </span>
+          )
+        }
+      </div>
+
+      <h1
+        style={{ viewTransitionName: toTransitionName(title) }}
+        class="font-serif text-[34px] leading-[1.08] font-medium tracking-[-0.02em] text-balance sm:text-[44px]"
+      >
+        {title}
+      </h1>
+
+      <p class="text-foreground/80 font-serif text-[20px] leading-[1.4] italic sm:text-[22px]">
+        {description}
+      </p>
+
+      <div class="eyebrow flex flex-wrap items-center gap-x-2 gap-y-1 tracking-[0.06em] normal-case">
+        {
+          eventDate && (
+            <>
+              <span>Event</span>
+              <Datetime pubDatetime={eventDate} {timezone} class="text-[12px]" />
+              <span aria-hidden="true">·</span>
+            </>
+          )
+        }
+        <span>Published</span>
+        <Datetime {pubDatetime} {modDatetime} {timezone} class="text-[12px]" />
+        <span aria-hidden="true">·</span>
+        <span>~{minutes} {t.article.minRead}</span>
+      </div>
+
+      <KeyNumbers items={keyNumbers} class="mt-1" />
+
+      <div class="lg:hidden">
+        <Toc {headings} />
+      </div>
+
+      <article
+        id="article"
+        class:list={[
+          "mt-2 w-full",
+          "app-prose",
+          "prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)",
+        ]}
+      >
+        <Content />
+      </article>
+
+      <hr class="border-dashed" />
+
+      <ShareLinks />
+
+      <BackToTopButton />
     </div>
 
-    <article
-      id="article"
-      class:list={[
-        "mt-8 w-full",
-        "app-prose max-w-app",
-        "prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)",
-      ]}
-    >
-      <Content />
-    </article>
-
-    <SourcesFooter {sources} />
-
-    <hr class="my-8 border-dashed" />
-
-    <BackToTopButton />
-
-    <ShareLinks />
+    <!-- Right rail: sources -->
+    <aside class="order-3 flex min-w-0 flex-col gap-8 self-start lg:col-span-3" data-pagefind-ignore>
+      {
+        sources && sources.length > 0 && (
+          <div class="flex flex-col gap-2.5">
+            <span class="eyebrow">{t.article.sources}</span>
+            <ol class="border-border flex flex-col border-t">
+              {sources.map(({ label, url }, i) => (
+                <li class="border-border flex gap-2.5 border-b py-2 text-[13px] leading-snug">
+                  <span class="text-muted-foreground min-w-4 font-mono">{i + 1}</span>
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="hover:text-accent"
+                  >
+                    {label} ↗
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )
+      }
+    </aside>
   </main>
   <Footer />
 </PostLayout>

@@ -7,28 +7,33 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
-  --font-app: var(--font-google-sans-code);
+  --color-surface: var(--surface);
+  --font-app: var(--font-ibm-plex-sans);
+  --font-serif: var(--font-newsreader);
+  --font-mono: var(--font-ibm-plex-mono);
 }
 
-/* Light theme values */
+/* Light theme — warm paper */
 :root,
 [data-theme="light"] {
-  --background: #fdfdfd;
-  --foreground: #282728;
-  --accent: #006cac;
-  --accent-foreground: #ffffff;
-  --muted: #e6e6e6;
-  --muted-foreground: #6b7280;
-  --border: #ece9e9;
+  --background: #f6f2ea;
+  --foreground: #1f1b16;
+  --accent: #8a3a2a;
+  --accent-foreground: #fffdf9;
+  --muted: #e9e2d6;
+  --muted-foreground: #7a6f63;
+  --border: #d9d0c2;
+  --surface: #fffdf9;
 }
 
-/* Dark theme values */
+/* Dark theme — warm ink */
 [data-theme="dark"] {
-  --background: #212737;
-  --foreground: #eaedf3;
-  --accent: #ff6b01;
-  --accent-foreground: #ffffff;
-  --muted: #343f60;
-  --muted-foreground: #afb9ca;
-  --border: #ab4b08;
+  --background: #1b1815;
+  --foreground: #ece5da;
+  --accent: #e39a82;
+  --accent-foreground: #1b1815;
+  --muted: #2b2620;
+  --muted-foreground: #a3978a;
+  --border: #3a332c;
+  --surface: #221e1a;
 }

@@ -5,10 +5,13 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Datetime from "@/components/Datetime.astro";
 import Tag from "@/components/Tag.astro";
-import ResearchMeta from "@/components/ResearchMeta.astro";
+import StatusPill from "@/components/StatusPill.astro";
+import KeyNumbers from "@/components/KeyNumbers.astro";
+import Toc from "@/components/Toc.astro";
 import ResourcesFooter from "@/components/ResourcesFooter.astro";
 import { getPostSlug, getPostUrl } from "@/utils/getPostPaths";
 import { getSortedPosts } from "@/utils/getSortedPosts";
+import { getReadingTime } from "@/utils/getReadingTime";
 import { slugifyStr } from "@/utils/slugify";
 import { toTransitionName } from "@/utils/toTransitionName";
 import EditPost from "./_components/EditPost.astro";
@@ -16,6 +19,7 @@ import ShareLinks from "@/components/ShareLinks.astro";
 import BackButton from "@/components/BackButton.astro";
 import BackToTopButton from "@/components/BackToTopButton.astro";
 import AdjacentPostNav from "./_components/AdjacentPostNav.astro";
+import { useTranslations } from "@/i18n";
 import config from "@/config";
 
 export async function getStaticPaths() {
@@ -60,6 +64,7 @@ type Props = {
 
 const { post, prevPost, nextPost } = Astro.props;
 const locale = Astro.currentLocale ?? config.site.lang;
+const t = useTranslations(locale);
 
 const {
   title,
@@ -79,9 +84,24 @@ const {
   repo,
   notebook,
   dashboard,
+  series,
+  keyNumbers,
+  takeaways,
 } = post.data;
 
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
+const minutes = getReadingTime(post.body);
+
+// Other parts of the same series, in part order, for the sidebar.
+const seriesParts = series
+  ? (await getCollection("posts"))
+      .filter(p => p.data.series?.name === series.name && !p.data.draft)
+      .sort((a, b) => (a.data.series?.part ?? 0) - (b.data.series?.part ?? 0))
+  : [];
+const missingParts =
+  series?.of && series.of > seriesParts.length
+    ? Array.from({ length: series.of - seriesParts.length }, (_, i) => seriesParts.length + i + 1)
+    : [];
 
 let ogImageUrl: string | undefined;
 
@@ -118,66 +138,161 @@ const ogImage = ogImageUrl
 
   <main
     id="main-content"
-    class:list={["app-layout", { "mt-8": !config.features.showBackButton }]}
+    class:list={[
+      "app-layout grid gap-10 pb-12 lg:grid-cols-12 lg:gap-8",
+      config.features.showBackButton ? "pt-4" : "pt-10",
+    ]}
     data-pagefind-body
   >
-    <h1
-      style={{ viewTransitionName: toTransitionName(title) }}
-      class="text-accent inline-block text-2xl font-bold sm:text-3xl"
+    <!-- Left rail: contents -->
+    <aside
+      class="order-2 hidden min-w-0 self-start lg:sticky lg:top-6 lg:order-1 lg:col-span-2 lg:block"
+      data-pagefind-ignore
     >
-      {title}
-    </h1>
+      <Toc {headings} />
+    </aside>
 
-    <div class="my-2 flex items-center gap-2">
-      <Datetime {pubDatetime} {modDatetime} {timezone} size="lg" />
-      <span
-        aria-hidden="true"
+    <!-- Body -->
+    <div class="order-1 flex min-w-0 flex-col gap-5 lg:order-2 lg:col-span-7">
+      <div class="flex flex-wrap items-center gap-2.5">
+        {status && <StatusPill {status} />}
+        {
+          series && (
+            <span class="eyebrow">
+              {series.name} · Part {series.part}
+              {series.of ? ` of ${series.of}` : ""}
+            </span>
+          )
+        }
+        {version && <span class="eyebrow">v{version}</span>}
+      </div>
+
+      <h1
+        style={{ viewTransitionName: toTransitionName(title) }}
+        class="font-serif text-[34px] leading-[1.08] font-medium tracking-[-0.02em] text-balance sm:text-[44px]"
+      >
+        {title}
+      </h1>
+
+      {
+        headline && (
+          <p class="text-foreground/80 font-serif text-[20px] leading-[1.4] italic sm:text-[22px]">
+            {headline}
+          </p>
+        )
+      }
+
+      <div class="eyebrow flex flex-wrap items-center gap-x-2 gap-y-1 tracking-[0.06em] normal-case">
+        <Datetime {pubDatetime} {modDatetime} {timezone} class="text-[12px]" />
+        <span aria-hidden="true">·</span>
+        <span>~{minutes} {t.article.minRead}</span>
+        {
+          dataSources && dataSources.length > 0 && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>{dataSources.join(" · ")}</span>
+            </>
+          )
+        }
+        <EditPost {hideEditPost} {post} class="ms-auto" />
+      </div>
+
+      <KeyNumbers items={keyNumbers} class="mt-1" />
+
+      <!-- Contents, mobile only -->
+      <div class="lg:hidden">
+        <Toc {headings} />
+      </div>
+
+      <article
+        id="article"
         class:list={[
-          "text-muted-foreground max-sm:hidden",
-          { hidden: !config.features.editPost?.enabled || hideEditPost },
+          "mt-2 w-full",
+          "app-prose",
+          "prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)",
         ]}
       >
-        |
-      </span>
-      <EditPost {hideEditPost} {post} class="max-sm:hidden" />
+        <Content />
+      </article>
+
+      <hr class="border-dashed" />
+
+      <ul class="flex flex-wrap gap-x-4 gap-y-2">
+        {tags.map(tag => <Tag tag={slugifyStr(tag)} tagName={tag} size="sm" />)}
+      </ul>
+
+      <ShareLinks />
+
+      <hr class="border-dashed" />
+
+      <AdjacentPostNav {prevPost} {nextPost} />
+
+      <BackToTopButton />
     </div>
 
-    <ResearchMeta
-      {question}
-      {headline}
-      {status}
-      {version}
-      {dataSources}
-    />
+    <!-- Right rail -->
+    <aside class="order-3 flex min-w-0 flex-col gap-8 self-start lg:col-span-3" data-pagefind-ignore>
+      {
+        takeaways && takeaways.length > 0 && (
+          <div class="bg-surface border-border flex flex-col gap-2.5 border px-5 py-4">
+            <span class="eyebrow text-accent">{t.article.takeaways}</span>
+            <ul class="flex flex-col gap-2">
+              {takeaways.map(item => (
+                <li class="text-[14px] leading-[1.5]">{item}</li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
 
-    <article
-      id="article"
-      class:list={[
-        "mt-8 w-full",
-        "app-prose max-w-app",
-        "prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)",
-      ]}
-    >
-      <Content />
-    </article>
+      {
+        question && (
+          <div class="flex flex-col gap-2">
+            <span class="eyebrow">{t.article.question}</span>
+            <p class="text-foreground/85 font-serif text-[16px] leading-[1.45]">{question}</p>
+          </div>
+        )
+      }
 
-    <ResourcesFooter {repo} {notebook} {dashboard} />
+      {
+        series && (
+          <div class="flex flex-col gap-2.5">
+            <span class="eyebrow">{t.article.inThisSeries}</span>
+            <ol class="border-border flex flex-col border-t">
+              {seriesParts.map(p => (
+                <li class="border-border flex items-baseline justify-between gap-3 border-b py-2.5 text-[14px]">
+                  {p.id === post.id ? (
+                    <span class="font-medium">
+                      Part {p.data.series?.part} · {p.data.title}
+                    </span>
+                  ) : (
+                    <a
+                      href={getPostUrl(p.id, p.filePath, locale)}
+                      class="hover:text-accent"
+                    >
+                      Part {p.data.series?.part} · {p.data.title}
+                    </a>
+                  )}
+                  {p.id === post.id && (
+                    <span class="eyebrow text-accent tracking-[0.06em] normal-case">
+                      {t.article.reading}
+                    </span>
+                  )}
+                </li>
+              ))}
+              {missingParts.map(n => (
+                <li class="border-border text-muted-foreground flex items-baseline justify-between gap-3 border-b py-2.5 text-[14px]">
+                  <span>Part {n}</span>
+                  <span class="eyebrow tracking-[0.06em] normal-case">{t.article.coming}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )
+      }
 
-    <hr class="my-8 border-dashed" />
-
-    <EditPost class="sm:hidden" {hideEditPost} {post} />
-
-    <BackToTopButton />
-
-    <ul class="mt-4 mb-8 flex flex-wrap gap-4 sm:my-8">
-      {tags.map(tag => <Tag tag={slugifyStr(tag)} tagName={tag} size="sm" />)}
-    </ul>
-
-    <ShareLinks />
-
-    <hr class="my-8 border-dashed" />
-
-    <AdjacentPostNav {prevPost} {nextPost} />
+      <ResourcesFooter {repo} {notebook} {dashboard} />
+    </aside>
   </main>
   <Footer />
 </PostLayout>

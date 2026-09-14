@@ -41,9 +41,9 @@ const monthFormatter = new Intl.DateTimeFormat(locale, { month: "long" });
       )
         .sort(([yearA], [yearB]) => Number(yearB) - Number(yearA))
         .map(([year, yearGroup]) => (
-          <div>
-            <span class="text-2xl font-bold">{year}</span>
-            <sup class="text-muted-foreground text-sm">{yearGroup.length}</sup>
+          <div class="mb-10">
+            <span class="font-serif text-[30px] font-medium">{year}</span>
+            <sup class="eyebrow ms-1">{yearGroup.length}</sup>
             {Object.entries(
               getPostsByGroupCondition(
                 yearGroup,
@@ -52,18 +52,16 @@ const monthFormatter = new Intl.DateTimeFormat(locale, { month: "long" });
             )
               .sort(([monthA], [monthB]) => Number(monthB) - Number(monthA))
               .map(([month, monthGroup]) => (
-                <div class="flex flex-col sm:flex-row">
-                  <div class="mt-6 min-w-36 text-lg sm:my-6">
-                    <span class="font-bold">
+                <div class="flex flex-col">
+                  <div class="mt-6 flex items-baseline gap-2">
+                    <span class="eyebrow">
                       {monthFormatter.format(
                         new Date(2000, Number(month) - 1, 1)
                       )}
                     </span>
-                    <sup class="text-muted-foreground text-xs">
-                      {monthGroup.length}
-                    </sup>
+                    <span class="eyebrow">· {monthGroup.length}</span>
                   </div>
-                  <ul>
+                  <ul class="border-border border-b">
                     {monthGroup
                       .sort(
                         (a, b) =>

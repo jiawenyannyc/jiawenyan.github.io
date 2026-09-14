@@ -2,6 +2,12 @@
 import config from "@/config";
 import LinkButton from "./LinkButton.astro";
 
+type Props = {
+  /** "icons" (default) renders the SVG row; "text" renders underlined names. */
+  variant?: "icons" | "text";
+};
+
+const { variant = "icons" } = Astro.props;
 const { site, socials } = config;
 
 const icons = import.meta.glob<{
@@ -12,25 +18,51 @@ const items = await Promise.all(
   socials.map(async ({ name, url, linkTitle }) => {
     const mod = await icons[`/src/assets/icons/socials/${name}.svg`]?.();
     const Icon = mod?.default;
+    const labels: Record<string, string> = {
+      mail: "Email",
+      github: "GitHub",
+      linkedin: "LinkedIn",
+      x: "X",
+    };
+    const label =
+      labels[name] ?? name.charAt(0).toUpperCase() + name.slice(1);
     const title =
       linkTitle ??
       (url.startsWith("mailto:") || name === "mail"
         ? `Send an email to ${site.title}`
-        : `${site.title} on ${name.charAt(0).toUpperCase() + name.slice(1)}`);
-    return { url, title, Icon };
+        : `${site.title} on ${label}`);
+    return { url, title, label, Icon };
   })
 );
 ---
 
-<div class="flex flex-wrap items-center gap-1">
-  {
-    items.map(({ url, title, Icon }) =>
-      Icon ? (
-        <LinkButton href={url} class="p-2 hover:rotate-6 sm:p-1" title={title}>
-          <Icon class="inline-block size-6 scale-125 fill-transparent stroke-current stroke-2 opacity-90 group-hover:fill-transparent sm:scale-110" />
-          <span class="sr-only">{title}</span>
-        </LinkButton>
-      ) : null
-    )
-  }
-</div>
+{
+  variant === "text" ? (
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px]">
+      {items.map(({ url, title, label }) => (
+        <a
+          href={url}
+          title={title}
+          class="border-border hover:border-accent hover:text-accent border-b pb-px"
+        >
+          {label}
+        </a>
+      ))}
+    </div>
+  ) : (
+    <div class="flex flex-wrap items-center gap-1">
+      {items.map(({ url, title, Icon }) =>
+        Icon ? (
+          <LinkButton
+            href={url}
+            class="text-muted-foreground hover:text-accent p-1.5"
+            title={title}
+          >
+            <Icon class="inline-block size-5 fill-transparent stroke-current stroke-2" />
+            <span class="sr-only">{title}</span>
+          </LinkButton>
+        ) : null
+      )}
+    </div>
+  )
+}
